@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  QUOTATION_SENT
+  CONVERTED
+  REJECTED
+  OPTED_OUT
+}
+
+enum LeadSource {
+  GOOGLE_MAPS
+  FACEBOOK
+  INSTAGRAM
+  WHATSAPP
+  WEBSITE
+  CSV_UPLOAD
+  LOCAL_LISTING
+  CONTRACTOR_LIST
+  MANUAL
+}
+
+enum ProductInterest {
+  PAVING_STONE
+  COBBLESTONE
+  FLOOR_STONE
+  GARDEN_STONE
+  OUTDOOR_TILE
+  COMMERCIAL_PROJECT
+}
+
+enum CustomerType {
+  BUILDER
+  CONTRACTOR
+  ARCHITECT
+  REAL_ESTATE_DEVELOPER
+  HOME_OWNER
+  LANDSCAPE_DESIGNER
+  CONSTRUCTION_COMPANY
+  RESORT_HOTEL
+  FARMHOUSE
+  GARDEN_DESIGNER
+  TILE_STONE_DEALER
+  OTHER
+}
+
+enum ProjectType {
+  RESIDENTIAL
+  COMMERCIAL
+  BOTH
+}
+
+enum FollowUpStatus {
+  OPEN
+  DONE
+  MISSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model DailyTarget {
+  id               String          @id @default(cuid())
+  targetDate       DateTime        @default(now())
+  productInterest  ProductInterest
+  locations        String[]
+  quantity         Int
+  customerTypes    CustomerType[]
+  budgetMin        Int?
+  budgetMax        Int?
+  projectType      ProjectType     @default(BOTH)
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model Lead {
+  id                     String          @id @default(cuid())
+  name                   String
+  companyName            String?
+  phone                  String?
+  email                  String?
+  website                String?
+  location               String
+  city                   String?
+  source                 LeadSource
+  sourceUrl              String?
+  productInterest        ProductInterest
+  customerType           CustomerType    @default(OTHER)
+  projectType            ProjectType     @default(BOTH)
+  status                 LeadStatus      @default(NEW)
+  score                  Int             @default(0)
+  scoreReasons           String[]        @default([])
+  qualificationSummary   String?
+  urgency                String?
+  budgetRange            String?
+  quotationAmount        Decimal?        @db.Decimal(12, 2)
+  revenueEstimate        Decimal?        @db.Decimal(12, 2)
+  notes                  String?
+  consentStatus          String          @default("public_or_inbound")
+  optOut                 Boolean         @default(false)
+  lastContactedAt        DateTime?
+  nextFollowUpAt         DateTime?
+  convertedAt            DateTime?
+  rawPayload             Json?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  followUps              FollowUp[]
+  outreachLogs           OutreachLog[]
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([source])
+  @@index([productInterest])
+  @@index([score])
+}
+
+model FollowUp {
+  id          String         @id @default(cuid())
+  leadId      String
+  lead        Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dueAt       DateTime
+  task        String
+  priority    Int            @default(2)
+  status      FollowUpStatus @default(OPEN)
+  createdAt   DateTime       @default(now())
+  completedAt DateTime?
+}
+
+model OutreachTemplate {
+  id              String          @id @default(cuid())
+  channel         String
+  productInterest ProductInterest?
+  title           String
+  body            String
+  optOutLine      String          @default("Reply STOP if you do not want further messages.")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model OutreachLog {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  channel   String
+  message   String
+  status    String   @default("drafted")
+  createdAt DateTime @default(now())
+}
+
+model WebsiteInquiry {
+  id              String          @id @default(cuid())
+  name            String
+  phone           String
+  email           String?
+  location        String
+  productInterest ProductInterest
+  projectType     ProjectType     @default(BOTH)
+  message         String
+  consent         Boolean         @default(false)
+  convertedLeadId String?
+  createdAt       DateTime        @default(now())
+}
+
+model ContentDraft {
+  id              String          @id @default(cuid())
+  channel         String
+  productInterest ProductInterest
+  prompt          String
+  content         String
+  createdAt       DateTime        @default(now())
+}
+
+model SourceImport {
+  id          String     @id @default(cuid())
+  source      LeadSource
+  fileName    String?
+  rowCount     Int
+  imported     Int
+  rejected     Int
+  notes        String?
+  createdAt    DateTime   @default(now())
+}
+
+model OptOut {
+  id        String   @id @default(cuid())
+  channel   String
+  contact   String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([channel, contact])
+}

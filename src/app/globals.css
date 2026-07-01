@@ -1,26 +1,407 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f0e6;
+  --foreground: #182018;
+  --panel: #fffdf7;
+  --panel-2: #efe6d2;
+  --border: rgba(126, 92, 38, 0.22);
+  --accent: #9a6a1f;
+  --accent-2: #2f6f4e;
+  --muted: #5f665b;
+  --ink: #182018;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(circle at top left, rgba(184, 138, 51, 0.18), transparent 32rem),
+    radial-gradient(circle at top right, rgba(47, 111, 78, 0.12), transparent 28rem),
+    var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.stone-texture {
+  background-image:
+    linear-gradient(135deg, rgba(24, 32, 24, 0.54), rgba(24, 32, 24, 0.26)),
+    url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=80");
+  background-size: cover;
+  background-position: center;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--ink);
+  outline: none;
+}
+
+.field:focus {
+  border-color: rgba(201, 168, 93, 0.78);
+  box-shadow: 0 0 0 3px rgba(201, 168, 93, 0.14);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-weight: 650;
+  border: 1px solid transparent;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #a87522, #d2ad5b);
+  color: #fffdf5;
+  box-shadow: 0 16px 30px rgba(154, 106, 31, 0.2);
+}
+
+.btn-secondary {
+  background: rgba(255, 253, 247, 0.86);
+  color: var(--foreground);
+  border-color: var(--border);
+  backdrop-filter: blur(16px);
+}
+
+.card {
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(248, 242, 229, 0.9));
+  border-radius: 8px;
+  box-shadow: 0 24px 70px rgba(77, 55, 24, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.metric {
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.98), rgba(248, 242, 229, 0.92));
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(77, 55, 24, 0.1);
+}
+
+.luxury-shell {
+  background:
+    linear-gradient(180deg, rgba(255, 253, 247, 0.55), transparent 18rem),
+    var(--background);
+}
+
+.gold-text {
+  color: var(--accent);
+}
+
+.muted-text {
+  color: var(--muted);
+}
+
+.soft-border {
+  border-color: var(--border);
+}
+
+.luxury-shell .text-white,
+.card .text-white,
+.metric .text-white {
+  color: var(--foreground) !important;
+}
+
+.luxury-shell .bg-black\/18,
+.luxury-shell .bg-black\/22 {
+  background-color: rgba(126, 92, 38, 0.08) !important;
+}
+
+.luxury-shell .bg-white\/\[0\.035\],
+.luxury-shell .bg-white\/\[0\.04\],
+.luxury-shell .bg-white\/\[0\.05\] {
+  background-color: rgba(255, 255, 255, 0.52) !important;
+}
+
+.luxury-shell,
+.luxury-shell p,
+.luxury-shell span,
+.luxury-shell div,
+.luxury-shell td,
+.luxury-shell th,
+.luxury-shell label {
+  color: var(--foreground);
+}
+
+.luxury-shell .muted-text {
+  color: var(--muted) !important;
+}
+
+.luxury-shell .gold-text {
+  color: var(--accent) !important;
+}
+
+.luxury-shell .btn-primary,
+.luxury-shell .btn-primary span {
+  color: #fffdf5 !important;
+}
+
+.luxury-shell input,
+.luxury-shell select,
+.luxury-shell textarea,
+.luxury-shell option {
+  color: #182018 !important;
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(126, 92, 38, 0.22);
+  border-radius: 8px;
+  background: #fffdf7;
+  color: #182018;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 7px 10px;
+  text-decoration: none;
+}
+
+.contact-btn:hover {
+  border-color: rgba(154, 106, 31, 0.48);
+  background: #fff6df;
+}
+
+.contact-btn-whatsapp {
+  border-color: rgba(47, 111, 78, 0.28);
+  background: #eef8f0;
+  color: #1e5c38;
+}
+
+.lead-finder-panel {
+  animation: leadPanelIn 220ms ease-out both;
+}
+
+.workflow-screen {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.workflow-screen::before {
+  content: "";
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 50%;
+  z-index: -1;
+  height: 4px;
+  border-radius: 999px;
+  background: #dfcfad;
+}
+
+.workflow-screen::after {
+  content: "";
+  position: absolute;
+  left: 9%;
+  top: 50%;
+  z-index: -1;
+  height: 4px;
+  width: 18%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9a6a1f, #2f6f4e);
+  animation: workflowLine 4s ease-in-out infinite;
+}
+
+.flow-node {
+  min-height: 86px;
+  border: 1px solid rgba(154, 106, 31, 0.24);
+  border-radius: 8px;
+  background: rgba(255, 253, 247, 0.96);
+  box-shadow: 0 12px 28px rgba(77, 55, 24, 0.12);
+  padding: 12px;
+  animation: nodeGlow 4s ease-in-out infinite;
+}
+
+.flow-node:nth-child(2) {
+  animation-delay: 900ms;
+}
+
+.flow-node:nth-child(3) {
+  animation-delay: 1800ms;
+}
+
+.flow-node:nth-child(4) {
+  animation-delay: 2700ms;
+}
+
+.flow-node p {
+  font-size: 13px;
+  font-weight: 900;
+  color: #182018;
+}
+
+.flow-node span {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5f665b;
+}
+
+.workflow-progress {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 80px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e4d7bd;
+}
+
+.workflow-progress::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9a6a1f, #2f6f4e);
+  animation: workflowProgress 4s ease-in-out infinite;
+  transform-origin: left center;
+}
+
+.workflow-log {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.workflow-log p {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #4d3b1a;
+  animation: logBlink 4s ease-in-out infinite;
+}
+
+.workflow-log p:nth-child(2) {
+  animation-delay: 900ms;
+}
+
+.workflow-log p:nth-child(3) {
+  animation-delay: 1800ms;
+}
+
+.workflow-log p:nth-child(4) {
+  animation-delay: 2700ms;
+}
+
+.lead-dots::after {
+  content: "";
+  animation: leadDots 1.2s steps(4, end) infinite;
+}
+
+@keyframes leadPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes flowLine {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes workflowLine {
+  0% { width: 4%; }
+  30% { width: 28%; }
+  60% { width: 58%; }
+  100% { width: 82%; }
+}
+
+@keyframes workflowProgress {
+  0% { transform: scaleX(0.04); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes nodeGlow {
+  0%, 100% {
+    border-color: rgba(154, 106, 31, 0.24);
+    transform: translateY(0);
+  }
+  18% {
+    border-color: rgba(47, 111, 78, 0.65);
+    box-shadow: 0 18px 38px rgba(47, 111, 78, 0.16);
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes logBlink {
+  0%, 100% { opacity: 0.58; }
+  20% { opacity: 1; }
+}
+
+@keyframes leadDots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75%,
+  100% {
+    content: "...";
+  }
+}
+
+@media (max-width: 640px) {
+  .workflow-screen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workflow-screen::before,
+  .workflow-screen::after {
+    display: none;
+  }
+
+  .workflow-log {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
