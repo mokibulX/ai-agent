@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   BadgeCheck,
@@ -26,6 +25,7 @@ import {
 import { CustomerType, ProductInterest, ProjectType } from "@/generated/prisma/enums";
 import { customerTypeLabels, productLabels, projectTypeLabels, sourceLabels, statusLabels } from "@/lib/constants";
 import { citiesByState, indiaStates } from "@/lib/india-locations";
+import { InquiryForm } from "@/components/inquiry-form";
 
 type LeadRow = {
   id: string;
@@ -78,6 +78,20 @@ type DashboardData = {
   setupWarning?: string;
 };
 
+type AgentRunResult = {
+  importedCount: number;
+  hotCount: number;
+  skippedDuplicates: number;
+  ownerMessage: string;
+  whatsapp?: {
+    attempted: boolean;
+    sent: boolean;
+    reason?: string;
+    waUrl?: string;
+  };
+  imported?: LeadRow[];
+};
+
 const sourcePlaybook = [
   "Google Maps: builders, contractors, architects, landscape designers, resorts, hotels, stone dealers.",
   "Website: landing page inquiry form converts visitors into CRM leads.",
@@ -91,7 +105,10 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
   const [message, setMessage] = useState("");
   const [content, setContent] = useState("");
   const [notice, setNotice] = useState(data.setupWarning || (data.isDemo ? "Demo data is visible. Add Supabase DATABASE_URL to save real leads." : ""));
+  const [agentResult, setAgentResult] = useState<AgentRunResult | null>(null);
   const [leadFinderAnimation, setLeadFinderAnimation] = useState("");
+  const [selectedAgentState, setSelectedAgentState] = useState("Tamil Nadu");
+  const [selectedAgentCity, setSelectedAgentCity] = useState("Chennai");
   const [selectedSearchState, setSelectedSearchState] = useState("Tamil Nadu");
   const [selectedSearchCity, setSelectedSearchCity] = useState("Chennai");
 
@@ -153,7 +170,7 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
   }
 
   return (
-    <main className="luxury-shell min-h-screen">
+    <main className="luxury-shell min-h-screen" id="stonelead-ai-page">
       {leadFinderAnimation ? <LeadFindingOverlay message={leadFinderAnimation} /> : null}
       <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[#fffdf7]/88 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-5">
@@ -161,9 +178,8 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
             <p className="gold-text text-xs font-black uppercase tracking-[0.22em]">StoneLead AI</p>
             <h1 className="text-xl font-black tracking-tight text-[#182018] sm:text-2xl">Lead Command Center</h1>
           </div>
-          <div className="flex gap-2">
-            <Link className="btn btn-secondary hidden sm:inline-flex" href="/products/paving-stones">Landing pages</Link>
-            <Link className="btn btn-primary" href="/">Website</Link>
+          <div className="hidden rounded-full border border-[var(--border)] bg-white px-3 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#5f665b] sm:block">
+            Single page mode
           </div>
         </div>
       </header>
@@ -271,6 +287,129 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
                   <p className="muted-text text-sm leading-6">{item}</p>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="card overflow-hidden" id="ai-agent-mode">
+          <div className="grid gap-5 p-5 lg:grid-cols-[0.9fr_1.1fr]">
+            <form
+              className="grid gap-3"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setNotice("AI Agent running...");
+                setAgentResult(null);
+                setLeadFinderAnimation("AI Agent target bujhe real leads khujche, score korche, CRM-e save korche...");
+                const form = new FormData(event.currentTarget);
+                const body = {
+                  goal: form.get("goal"),
+                  city: form.get("city"),
+                  productInterest: form.get("productInterest"),
+                  customerType: form.get("customerType"),
+                  quantity: form.get("quantity"),
+                  minScore: form.get("minScore"),
+                  notifyWhatsApp: form.get("notifyWhatsApp") === "on",
+                };
+                try {
+                  const [response] = await Promise.all([
+                    fetch("/api/agent/run", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(body),
+                    }),
+                    wait(4000),
+                  ]);
+                  const json = await response.json().catch(() => ({}));
+                  setLeadFinderAnimation("");
+                  if (!response.ok) {
+                    setNotice(json.error || "AI Agent failed. Check database/API setup.");
+                    return;
+                  }
+                  setAgentResult(json);
+                  if (Array.isArray(json.imported)) {
+                    setLeads((current) => [...json.imported, ...current]);
+                  }
+                  setNotice(`AI Agent done: ${json.importedCount} leads imported, ${json.hotCount} high-fit leads found.`);
+                } catch {
+                  setLeadFinderAnimation("");
+                  setNotice("AI Agent failed. Check database/API setup.");
+                }
+              }}
+            >
+              <SectionTitle icon={<Bot size={20} />} title="AI Agent Mode" subtitle="Find, score, save and notify you on WhatsApp." />
+              <textarea
+                className="field min-h-24"
+                name="goal"
+                defaultValue="Find real paving stone project buyers from builders and construction companies"
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  className="field"
+                  value={selectedAgentState}
+                  onChange={(event) => {
+                    const state = event.target.value;
+                    setSelectedAgentState(state);
+                    setSelectedAgentCity(citiesByState[state]?.[0] || "");
+                  }}
+                >
+                  {indiaStates.map((state) => <option key={state} value={state}>{state}</option>)}
+                </select>
+                <select
+                  className="field"
+                  name="city"
+                  value={selectedAgentCity}
+                  onChange={(event) => setSelectedAgentCity(event.target.value)}
+                >
+                  {(citiesByState[selectedAgentState] || []).map((city) => <option key={city} value={city}>{city}</option>)}
+                </select>
+                <select className="field" name="productInterest" defaultValue="PAVING_STONE">
+                  {Object.entries(productLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+                <select className="field" name="customerType" defaultValue="CONTRACTOR">
+                  {Object.entries(customerTypeLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+                <input className="field" name="quantity" type="number" min="1" max="20" defaultValue="5" />
+                <input className="field" name="minScore" type="number" min="1" max="100" defaultValue="75" />
+              </div>
+              <label className="flex items-start gap-2 text-sm font-semibold text-[#5f665b]">
+                <input className="mt-1" name="notifyWhatsApp" type="checkbox" defaultChecked />
+                Send owner alert to my WhatsApp when high-fit leads are found.
+              </label>
+              <button className="btn btn-primary w-full sm:w-fit" type="submit">
+                <Sparkles size={17} /> Run AI Agent
+              </button>
+              <p className="muted-text text-xs">
+                Agent imports public/inbound leads only. It does not message customers automatically or send spam.
+              </p>
+            </form>
+
+            <div className="rounded-lg border border-[var(--border)] bg-white p-4">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#9a6a1f]">Agent output</p>
+              {agentResult ? (
+                <div className="mt-4 grid gap-3">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <MiniStat label="Imported" value={agentResult.importedCount} />
+                    <MiniStat label="High-fit" value={agentResult.hotCount} />
+                    <MiniStat label="Duplicates skipped" value={agentResult.skippedDuplicates} />
+                  </div>
+                  <textarea className="field min-h-48" value={agentResult.ownerMessage} readOnly />
+                  {agentResult.whatsapp?.sent ? (
+                    <p className="rounded-md bg-green-50 p-3 text-sm font-bold text-green-800">WhatsApp alert sent to owner.</p>
+                  ) : agentResult.whatsapp?.waUrl ? (
+                    <a className="btn btn-secondary w-full justify-center sm:w-fit" href={agentResult.whatsapp.waUrl} target="_blank" rel="noreferrer">
+                      Open WhatsApp alert
+                    </a>
+                  ) : (
+                    <p className="rounded-md bg-amber-50 p-3 text-sm font-bold text-amber-900">
+                      {agentResult.whatsapp?.reason || "Run the agent to generate a WhatsApp alert."}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm leading-6 text-[#5f665b]">
+                  Agent report will appear here after it searches, scores, saves and prepares the WhatsApp summary.
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -429,7 +568,7 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
                 {leads.map((lead) => (
                   <tr key={lead.id} className="border-t border-[var(--border)]">
                     <td className="p-3">
-                      <p className="font-bold text-white">{lead.companyName || lead.name}</p>
+                      <p className="font-bold text-[#182018]">{lead.companyName || lead.name}</p>
                       <p className="muted-text">{lead.location}</p>
                     </td>
                     <td className="p-3">
@@ -465,7 +604,7 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
                 <div key={lead.id} className="rounded-lg border border-[var(--border)] bg-white/[0.035] p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="font-black text-white">{lead.companyName || lead.name}</p>
+                      <p className="font-black text-[#182018]">{lead.companyName || lead.name}</p>
                       <p className="muted-text text-sm">{productLabels[lead.productInterest]} / {lead.location}</p>
                     </div>
                     <Score score={lead.score} />
@@ -522,6 +661,27 @@ export function AdminDashboard({ data }: { data: DashboardData }) {
           <Performance title="Lead source performance" rows={visibleTotals.bySource} />
           <Performance title="Product-wise demand" rows={visibleTotals.byProduct} product />
         </section>
+
+        <section className="grid gap-5 lg:grid-cols-[1fr_0.95fr]" id="website-inquiry">
+          <div className="card p-5">
+            <SectionTitle icon={<Sparkles size={20} />} title="Single-Page Website Sections" subtitle="Use these blocks inside another webapp page." />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[
+                ["Paving stones", "Driveways, walkways, parking areas and premium exterior flooring."],
+                ["Cobblestones", "Villas, resorts, heritage lanes, courtyards and commercial landscapes."],
+                ["Floor stones", "Indoor and outdoor floor stone supply for residential and commercial sites."],
+                ["Garden stones", "Garden paths, farmhouse landscapes, edging and outdoor feature areas."],
+                ["Outdoor tiles/stones", "Weather-ready stone finishes for terraces, patios and pool decks."],
+              ].map(([title, body]) => (
+                <div key={title} className="rounded-lg border border-[var(--border)] bg-white p-4">
+                  <p className="font-black text-[#182018]">{title}</p>
+                  <p className="mt-2 text-sm leading-6 text-[#5f665b]">{body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <InquiryForm productInterest="PAVING_STONE" />
+        </section>
       </div>
     </main>
   );
@@ -534,7 +694,16 @@ function Metric({ title, value, icon }: { title: string; value: string | number;
         <p className="muted-text text-sm font-semibold">{title}</p>
         <span className="gold-text">{icon}</span>
       </div>
-      <p className="text-2xl font-black text-white sm:text-3xl">{value}</p>
+      <p className="text-2xl font-black text-[#182018] sm:text-3xl">{value}</p>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-lg border border-[var(--border)] bg-[#fffaf0] p-3">
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5f665b]">{label}</p>
+      <p className="mt-1 text-2xl font-black text-[#182018]">{value}</p>
     </div>
   );
 }
@@ -553,7 +722,7 @@ function SectionTitle({ icon, title, subtitle }: { icon: React.ReactNode; title:
     <div>
       <div className="flex items-center gap-2">
         <span className="gold-text">{icon}</span>
-        <h2 className="text-xl font-black text-white">{title}</h2>
+        <h2 className="text-xl font-black text-[#182018]">{title}</h2>
       </div>
       {subtitle ? <p className="muted-text mt-1 text-sm">{subtitle}</p> : null}
     </div>
@@ -587,7 +756,7 @@ function LeadMobileCard({ lead, onDelete }: { lead: LeadRow; onDelete: (lead: Le
     <div className="rounded-lg border border-[var(--border)] bg-white/[0.035] p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-black text-white">{lead.companyName || lead.name}</p>
+          <p className="font-black text-[#182018]">{lead.companyName || lead.name}</p>
           <p className="muted-text text-sm">{lead.location}</p>
         </div>
         <Score score={lead.score} />
@@ -616,7 +785,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="muted-text text-xs">{label}</p>
-      <p className="font-semibold text-white">{value}</p>
+      <p className="font-semibold text-[#182018]">{value}</p>
     </div>
   );
 }
@@ -633,7 +802,7 @@ function Template({ icon, title, body }: { icon: React.ReactNode; title: string;
 function Performance({ title, rows, product = false }: { title: string; rows: [string, number][]; product?: boolean }) {
   return (
     <div className="card p-5">
-      <h2 className="text-xl font-black text-white">{title}</h2>
+      <h2 className="text-xl font-black text-[#182018]">{title}</h2>
       <div className="mt-4 grid gap-3">
         {rows.length ? rows.map(([name, value]) => (
           <div key={name}>

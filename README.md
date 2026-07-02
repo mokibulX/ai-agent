@@ -12,6 +12,7 @@ Full-stack Next.js platform for paving stone, cobblestone, floor stone, garden s
 - AI qualification score from 1 to 100 using OpenAI when configured, with rule-based fallback for local setup.
 - AI outreach drafts for WhatsApp, email, Instagram DM, Facebook message, and phone scripts.
 - AI content generator for social posts, Google Business posts, product descriptions, and ad copy.
+- AI Agent mode that can search, score, save, prioritize, and prepare/send an owner WhatsApp alert for high-fit leads.
 - Landing pages for paving stones, cobblestones, floor stones, garden stones, and outdoor tiles/stones.
 - PostgreSQL Prisma schema, opt-out fields, and compliance-first message templates.
 
@@ -78,7 +79,8 @@ Open `http://localhost:3000/admin`.
 
 ## Main Routes
 
-- `/admin`: lead command center and CRM.
+- `/`: single-page lead command center, CRM, lead finder, AI tools, inquiry form, and website sections.
+- `/admin`: compatibility route that opens the same command center.
 - `/products/paving-stones`
 - `/products/cobblestones`
 - `/products/floor-stones`
@@ -88,6 +90,7 @@ Open `http://localhost:3000/admin`.
 ## API Routes
 
 - `POST /api/daily-target`
+- `POST /api/agent/run`
 - `GET, POST /api/leads`
 - `POST /api/lead-finder/google-maps`
 - `POST /api/lead-finder/import`
@@ -120,4 +123,5 @@ npm run db:seed
 - Google Maps module uses Places API and stores only returned public listing data.
 - Facebook/Instagram modules are structured for official lead exports or manual imports; do not scrape private messages.
 - WhatsApp sending is intentionally ready-structure only; send messages through approved WhatsApp Cloud API templates after consent/review.
+- AI Agent mode notifies the owner about high-fit leads; it does not automatically spam customers.
 - Follow-up automation can be run by a cron job that checks open follow-ups due today and notifies the owner.
